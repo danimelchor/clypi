@@ -222,8 +222,11 @@ On runtime, if the user didn't provide a value for `--name`, the program will as
 
 ### Autocomplete
 
-All CLIs built with clypi come with a builtin `--install-autocomplete` option that will automatically
-set up shell completions for your built CLI.
+All CLIs built with clypi automatically set up shell completions on their first normal invocation
+in a supported shell. Bash, Fish, and Zsh are supported.
+
+The built-in `--install-autocomplete` option can still be used to explicitly reinstall or update
+the completions.
 
 > [!WARNING]
 > This feature is brand new and might contain some bugs. Please file a ticket

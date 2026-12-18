@@ -745,6 +745,8 @@ class Command(metaclass=_CommandMeta):
         args = args if args is not None else sys.argv[1:]
         if autocomplete.requested_autocomplete_install(args):
             autocomplete.install_autocomplete(cls)
+        if not autocomplete.get_autocomplete_args():
+            autocomplete.ensure_installed(cls)
 
         # If this is an autocomplete call, we need the args from the env var passed in
         # by the shell's complete function
