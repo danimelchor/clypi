@@ -62,16 +62,20 @@ class ClypiParser(ABC, t.Generic[X]):
     def __call__(self, raw: str | list[str], /) -> X: ...
 
     def __or__(self, other: ClypiParser[Y]) -> Union[X, Y]:
-        return Union(self, other)
+        return Union(
+            t.cast(ClypiParser[t.Any], self),
+            t.cast(ClypiParser[t.Any], other),
+        )
 
     @override
-    def __eq__(self, other: t.Any):
+    def __eq__(self, other: object):
         if not isinstance(other, ClypiParser):
             return False
-        if self.__class__ != other.__class__:
+        other_parser = t.cast(ClypiParser[t.Any], other)
+        if type(self) is not type(other_parser):
             return False
         # TODO: fix this comparison. Only for tests so it's ok for now
-        return str(self) == str(other)
+        return str(t.cast(t.Any, self)) == str(t.cast(t.Any, other_parser))
 
 
 def a(cond: bool, value: t.Any, error_msg: str):
@@ -471,7 +475,7 @@ class Union(ClypiParser[t.Union[X, Y]]):
 class Literal(ClypiParser[t.Any]):
     def __init__(self, *values: t.Any) -> None:
         self._values = values
-        self._parsers = [from_type(type(v)) for v in values]
+        self._parsers = [from_type(t.cast(type[t.Any], type(v))) for v in values]
 
     # TODO: can we return the right type here?
     @override

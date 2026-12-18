@@ -30,7 +30,7 @@ class ExampleCommand(Command):
     flag: bool = False
     subcommand: Optional[ExampleSubCommand] = None
     option: list[str] = arg(
-        short="o", help="A list of strings please", default_factory=list
+        short="o", help="A list of strings please", default_factory=lambda: list[str]()
     )
     default_test: str = arg(default_factory=_raise_error)
 
@@ -247,5 +247,6 @@ def test_repeated_subcommands():
 
         class Main(Command):
             subcommand: Example1 | Example2
+        _ = Main
 
     assert exc_info.value.args[0] == "Found duplicate subcommand 'example' in Main"

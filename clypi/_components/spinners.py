@@ -89,11 +89,12 @@ class RedirectStdPipe(AbstractContextManager[None]):
     @override
     def __exit__(
         self,
-        exc_type: type[BaseException] | None,
-        exc_value: BaseException | None,
-        traceback: TracebackType | None,
+        _exc_type: type[BaseException] | None,
+        _exc_value: BaseException | None,
+        _traceback: TracebackType | None,
         /,
     ) -> bool | None:
+        del _exc_type, _exc_value, _traceback
         self.stop()
         return None
 

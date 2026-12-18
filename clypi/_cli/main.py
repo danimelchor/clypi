@@ -56,8 +56,9 @@ class _CommandMeta(type):
         bases: tuple[type, ...],
         attrs: dict[str, t.Any],
         /,
-        **kwds: t.Any,
+        **_kwds: t.Any,
     ) -> None:
+        del _kwds
         super(_CommandMeta, self).__init__(name, bases, attrs)
         self._ensure_fields_are_annotated()
         self._configure_fields()
@@ -102,11 +103,12 @@ class _CommandMeta(type):
 
             # Check if it comes from `arg()` or if it's a real value
             if isinstance(default, arg_config.PartialConfig):
-                parser = default.parser
-                if not default.inherited:
+                partial = t.cast(arg_config.PartialConfig[t.Any], default)
+                parser: parsers.Parser[t.Any] | None = partial.parser
+                if not partial.inherited:
                     parser = parser or parsers.from_type(_type)
-                field_conf = arg_config.Config.from_partial(
-                    partial=default,
+                field_conf: arg_config.Config[t.Any] = arg_config.Config[t.Any].from_partial(
+                    partial=partial,
                     name=field,
                     parser=parser,
                     arg_type=_type,
@@ -414,7 +416,8 @@ class Command(metaclass=_CommandMeta):
         """
         pass
 
-    async def post_run_hook(self, exception: Exception | None) -> None:
+    async def post_run_hook(self, _exception: Exception | None) -> None:
+        del _exception
         """
         This function will execute on every command and subcommand right
         after running it.
