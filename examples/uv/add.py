@@ -62,7 +62,7 @@ class Add(Command):
     """Add dependencies to the project"""
 
     packages: Positional[list[str]] = arg(
-        default_factory=list,
+        default_factory=lambda: list[str](),
         help="The packages to add, as PEP 508 requirements (e.g., `ruff==0.5.0`)",
     )
     requirements: Path | None = arg(

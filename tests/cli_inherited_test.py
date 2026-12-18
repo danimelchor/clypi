@@ -236,6 +236,7 @@ def test_inherited_fails_on_load():
 
         class Main(Command):
             subcommand: Subcmd | None = None
+        _ = Main
 
     assert (
         str(exc_info.value)

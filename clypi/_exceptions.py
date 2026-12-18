@@ -23,7 +23,7 @@ class AbortException(ClypiException):
 @dataclass
 class TreeExcNode:
     exc: BaseException
-    children: list[t.Self] = field(default_factory=list)
+    children: list["TreeExcNode"] = field(default_factory=lambda: list[TreeExcNode]())
 
 
 def _build_exc_tree(err: BaseException) -> TreeExcNode:
@@ -35,7 +35,7 @@ def _build_exc_tree(err: BaseException) -> TreeExcNode:
 
     # Add exception group levels
     if isinstance(err, ExceptionGroup):
-        for sub_exc in err.exceptions:
+        for sub_exc in t.cast(ExceptionGroup[Exception], err).exceptions:
             root.children.append(_build_exc_tree(sub_exc))
 
     return root
@@ -70,6 +70,6 @@ def flatten_exc(err: Exception) -> list[Exception]:
         return [err]
 
     result: list[Exception] = []
-    for sub_err in err.exceptions:
+    for sub_err in t.cast(ExceptionGroup[Exception], err).exceptions:
         result.extend(flatten_exc(sub_err))
     return result

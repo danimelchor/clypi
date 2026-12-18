@@ -97,10 +97,10 @@ class Config(t.Generic[T]):
         name: str,
         parser: Parser[T] | None,
         arg_type: t.Any,
-    ):
-        kwargs = asdict(partial)
+    ) -> "Config[T]":
+        kwargs: dict[str, t.Any] = asdict(partial)
         kwargs.update(name=name, parser=parser, arg_type=arg_type)
-        return cls(**kwargs)
+        return t.cast("Config[T]", cls(**kwargs))
 
     @property
     def display_name(self):

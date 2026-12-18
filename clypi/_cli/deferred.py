@@ -27,10 +27,13 @@ class DeferredValue(t.Generic[T]):
 
     _value: T | Unset = field(init=False, default=UNSET)
 
-    def __set_name__(self, owner: t.Any, name: str):
+    def __set_name__(self, _owner: t.Any, name: str):
+        del _owner
         self.__name__ = name
 
-    def __get__(self, obj: t.Any, objtype: t.Any = None) -> T:
+    def __get__(self, obj: t.Any, _objtype: t.Any = None) -> T:
+        del obj
+        del _objtype
         if self._value is UNSET:
             self._value = prompt(
                 self.prompt,

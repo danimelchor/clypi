@@ -13,7 +13,7 @@ class MyCommand(Command):
     foo: bool
     bar: str = arg(help="help!")
     baz: Path = arg(Path.cwd())
-    qux: list[str] = arg(default_factory=list)
+    qux: list[str] = arg(default_factory=lambda: list[str]())
 
 
 cli = MyCommand.parse()

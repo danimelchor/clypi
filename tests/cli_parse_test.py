@@ -19,7 +19,7 @@ def parametrize(args: str, cases: list[tuple[t.Any, ...]]):
 
 
 @pytest.fixture(autouse=True)
-def disable_pretty_conf():
+def disable_pretty_conf() -> t.Iterator[None]:
     conf = get_config()
     new_conf = dataclasses.replace(conf)
     new_conf.help_on_fail = False
@@ -87,7 +87,7 @@ class Example(Command):
     pos: Positional[Path]
     flag: bool = arg(False, short="f", negative="no_flag")
     subcommand: ExampleSub | None = None
-    option: list[str] = arg(default_factory=list, short="o")
+    option: list[str] = arg(default_factory=lambda: list[str](), short="o")
 
     @override
     async def run(self):
@@ -320,7 +320,7 @@ def test_parse_lists(args: list[str], expected: dict[str, t.Any], fails: bool):
     class ListCommand(Command):
         pos: Positional[list[str]]
         opt: list[str]
-        opt2: list[str] = arg(default_factory=list)
+        opt2: list[str] = arg(default_factory=lambda: list[str]())
 
     if fails:
         with pytest.raises(Exception):

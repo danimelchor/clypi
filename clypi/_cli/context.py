@@ -9,7 +9,7 @@ class CurrentCtx:
     nargs: Nargs = 0
     max_nargs: Nargs = 0
 
-    _collected: list[str] = field(init=False, default_factory=list)
+    _collected: list[str] = field(init=False, default_factory=lambda: list[str]())
 
     def has_more(self) -> bool:
         if isinstance(self.nargs, float | int):

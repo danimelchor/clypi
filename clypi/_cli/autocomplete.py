@@ -59,12 +59,23 @@ class AutocompleteInstaller(ABC):
         get_current_args = f"{_CLYPI_CURRENT_ARGS}=(commandline -cp)"
         return f"env {get_current_args} {self.name}"
 
-    def install(self) -> None:
+    def is_installed(self) -> bool:
+        p = self.path()
+        if not p.is_file():
+            return False
+        try:
+            return p.read_text() == self.script()
+        except OSError:
+            return False
+
+    def install(self, *, exit_after: bool = True) -> None:
         p = self.path()
         p.parent.mkdir(parents=True, exist_ok=True)
         with open(p, "w") as f:
             f.write(self.script())
         self.post_install(p)
+        if not exit_after:
+            return
         _colors.cprint(
             f"Successfully installed autocomplete for {self.shell}",
             fg="green",
@@ -73,7 +84,8 @@ class AutocompleteInstaller(ABC):
         _colors.cprint(f"  󰘍 {self.path()}")
         sys.exit(0)
 
-    def post_install(self, path: Path):
+    def post_install(self, _path: Path):
+        del _path
         return None
 
 
@@ -94,20 +106,19 @@ class BashInstaller(AutocompleteInstaller):
 
     @override
     def path(self) -> Path:
-        base = Path("/etc/bash_completion.d/")
-        if Path("/usr/local/etc/bash_completion.d").exists():
-            base = Path("/usr/local/etc/bash_completion.d")
+        base = Path.home() / ".bash_completion.d"
         return base / self.name
 
     @override
     def post_install(self, path: Path):
         bashrc = Path.home() / ".bashrc"
+        bashrc.parent.mkdir(parents=True, exist_ok=True)
         with open(bashrc, "a+") as f:
-            for line in f.readline():
-                if str(path) in line:
-                    return
+            bashrc_text = bashrc.read_text() if bashrc.exists() else ""
+            if str(path) in bashrc_text:
+                return
 
-            f.write(f"source '{path}'")
+            f.write(f"\nsource '{path}'\n")
 
     @override
     def script(self) -> str:
@@ -133,15 +144,16 @@ class ZshInstaller(AutocompleteInstaller):
         return Path.home() / ".zfunc" / f"_{self.name}"
 
     @override
-    def post_install(self, path: Path):
+    def post_install(self, _path: Path):
+        del _path
         autoload_comp = "fpath+=~/.zfunc; autoload -Uz compinit; compinit"
         zshrc = Path.home() / ".zshrc"
+        zshrc.parent.mkdir(parents=True, exist_ok=True)
+        zshrc_text = zshrc.read_text() if zshrc.exists() else ""
+        if autoload_comp in zshrc_text:
+            return
         with open(zshrc, "a+") as f:
-            for line in f.readline():
-                if autoload_comp in line:
-                    return
-
-            f.write(autoload_comp)
+            f.write(f"\n{autoload_comp}\n")
 
     @override
     def script(self) -> str:
@@ -167,15 +179,15 @@ class ZshInstaller(AutocompleteInstaller):
         ).strip()
 
 
-def get_installer(command: type[Command]) -> AutocompleteInstaller:
-    shell = Path(os.environ["SHELL"]).name
+def get_installer(command: type[Command]) -> AutocompleteInstaller | None:
+    shell = Path(os.environ.get("SHELL", "")).name
     if shell == "fish":
         return FishInstaller(command)
     if shell == "bash":
         return BashInstaller(command)
     if shell == "zsh":
         return ZshInstaller(command)
-    raise ValueError(f"Autocomplete is not supported for shell '{shell}'")
+    return None
 
 
 def get_autocomplete_args() -> list[str] | None:
@@ -185,7 +197,9 @@ def get_autocomplete_args() -> list[str] | None:
 
 
 def list_arguments(command: type[Command]):
-    get_installer(command).list_arguments()
+    installer = get_installer(command)
+    if installer is not None:
+        installer.list_arguments()
 
 
 def requested_autocomplete_install(args: t.Sequence[str]) -> bool:
@@ -196,4 +210,18 @@ def requested_autocomplete_install(args: t.Sequence[str]) -> bool:
 
 
 def install_autocomplete(command: type[Command]):
-    get_installer(command).install()
+    installer = get_installer(command)
+    if installer is None:
+        raise ValueError("Autocomplete is not supported for the current shell")
+    installer.install()
+
+
+def ensure_installed(command: type[Command]) -> bool:
+    installer = get_installer(command)
+    if installer is None or installer.is_installed():
+        return False
+    try:
+        installer.install(exit_after=False)
+    except OSError:
+        return False
+    return True
