@@ -73,7 +73,8 @@ class AutocompleteInstaller(ABC):
         _colors.cprint(f"  󰘍 {self.path()}")
         sys.exit(0)
 
-    def post_install(self, path: Path):
+    def post_install(self, _path: Path):
+        del _path
         return None
 
 
@@ -133,7 +134,8 @@ class ZshInstaller(AutocompleteInstaller):
         return Path.home() / ".zfunc" / f"_{self.name}"
 
     @override
-    def post_install(self, path: Path):
+    def post_install(self, _path: Path):
+        del _path
         autoload_comp = "fpath+=~/.zfunc; autoload -Uz compinit; compinit"
         zshrc = Path.home() / ".zshrc"
         with open(zshrc, "a+") as f:
